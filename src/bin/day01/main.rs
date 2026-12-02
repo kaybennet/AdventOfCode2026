@@ -1,10 +1,12 @@
 use std::cmp::Reverse;
 
+use aoc::run;
 use itertools::Itertools;
 
 fn main() {
-    println!("{:?}", solve_a(&read()));
-    println!("{:?}", solve_b(&read()));
+    let input = read();
+    run("a", || solve_a(&input));
+    run("b", || solve_b(&input));
 }
 
 fn solve_a(nums: &[u32]) -> u32 {
