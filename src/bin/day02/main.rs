@@ -30,14 +30,7 @@ fn solve_b_alt(waypoints: &str) -> u32 {
     solve_a(
         &waypoints
             .chars()
-            .counts()
-            .into_iter()
-            .sorted_unstable_by_key(|&(b, _)| (b != 'r', Reverse(idx(b as u8))))
-            .fold(vec![], |mut s, (c, _)| {
-                s.push(c);
-                s
-            })
-            .into_iter()
+            .sorted_unstable_by_key(|&c| (c != 'r', Reverse(idx(c as u8))))
             .collect::<String>(),
     )
 }
