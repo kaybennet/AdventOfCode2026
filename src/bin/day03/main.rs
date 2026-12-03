@@ -1,81 +1,65 @@
 use aoc::run;
-use itertools::Itertools;
 use itertools::iproduct;
 
 fn main() {
     let input = read();
-    run("a", || solve_a(&input));
-    run("b", || solve_b(&input));
+    run("a", || solve(&input, |_| 0));
+    run("b", || solve(&input, |o| o - 1));
 }
 
-fn solve_a(grid: &[Vec<bool>]) -> u32 {
-    let is_square = |(offset, i, j): (usize, usize, usize)| {
-        i + offset < grid.len()
-            && j + offset < grid[0].len()
-            && grid[i][j + offset]
-            && grid[i + offset][j]
-            && grid[i + offset][j + offset]
-    };
+fn solve(grid: &BooleanGrid, rotate_until: fn(usize) -> usize) -> u32 {
+    iproduct!(0..grid.rows, 0..grid.cols)
+        .flat_map(|pos| {
+            let offsets = 1..grid.max_offset(pos);
+            offsets.map(move |o| (grid, pos, o, rotate_until(o)))
+        })
+        .flat_map(count_squares)
+        .count() as u32
+}
 
-    let coords = iproduct!(0..grid.len(), 0..grid[0].len());
-    let max_size = grid.len().min(grid[0].len());
+fn read() -> BooleanGrid {
+    BooleanGrid::new(
+        &include_str!("input.txt")
+            .lines()
+            .map(|l| l.bytes().map(|b| b == b'#').collect())
+            .collect::<Vec<_>>(),
+    )
+}
 
-    coords.fold(0, |count, (i, j)| {
-        if !grid[i][j] {
-            return count;
+struct BooleanGrid {
+    flat: Vec<bool>,
+    rows: usize,
+    cols: usize,
+}
+
+impl BooleanGrid {
+    fn new(matrix: &[Vec<bool>]) -> Self {
+        Self {
+            flat: matrix.into_iter().flatten().copied().collect(),
+            rows: matrix.len(),
+            cols: matrix[0].len(),
         }
-        (1..max_size)
-            .filter(|&offset| is_square((offset, i, j)))
-            .count() as u32
-            + count
-    })
-}
-
-fn solve_b(grid: &[Vec<bool>]) -> u32 {
-    let coords = iproduct!(0..grid.len(), 0..grid[0].len());
-    let max_size = grid.len().min(grid[0].len());
-
-    let squares = |(o, i, j): (usize, usize, usize)| {
-        let corners = ((i, j), (i, j + o), (i + o, j), (i + o, j + o));
-        let res = (0..max_size)
-            .filter_map(move |rotation| {
-                let rotated = [
-                    (corners.0.0, corners.0.1 + rotation),
-                    (corners.1.0 + rotation, corners.1.1),
-                    (
-                        corners.2.0.checked_sub(rotation).unwrap_or(usize::MAX),
-                        corners.2.1,
-                    ),
-                    (
-                        corners.3.0,
-                        corners.3.1.checked_sub(rotation).unwrap_or(usize::MAX),
-                    ),
-                ];
-                if rotated
-                    .iter()
-                    .all(|&(i, j)| *grid.get(i).and_then(|r| r.get(j)).unwrap_or(&false))
-                {
-                    return Some(rotated.into_iter().sorted().collect::<Vec<_>>());
-                }
-                None
-            })
-            .collect::<Vec<_>>();
-        res
-    };
-
-    let res = coords
-        .flat_map(|(i, j)| (1..max_size).flat_map(move |offset| squares((offset, i, j))))
-        .sorted()
-        .unique();
-    for f in res.clone().collect::<Vec<_>>() {
-        println!("{:?}", f);
     }
-    res.count() as u32
+    fn max_offset(&self, (i, j): Pos) -> usize {
+        (self.rows - i).min(self.cols - j)
+    }
 }
 
-fn read() -> Vec<Vec<bool>> {
-    include_str!("input.txt")
-        .lines()
-        .map(|l| l.bytes().map(|b| b == b'#').collect())
-        .collect()
+fn count_squares(
+    (grid, (i, j), o, rotate_until): (&BooleanGrid, Pos, usize, usize),
+) -> impl Iterator<Item = [Pos; 4]> {
+    (0..=rotate_until)
+        .map(move |r| [(i, j + r), (i + r, j + o), (i + o, j + o - r), (i + o - r, j)])
+        .filter(move |c| c.iter().all(|&p| grid[p]))
+}
+
+type Pos = (usize, usize);
+impl std::ops::Index<Pos> for BooleanGrid {
+    type Output = bool;
+    fn index(&self, (i, j): Pos) -> &bool {
+        self.flat
+            .get(i * self.cols + j)
+            .filter(|_| j < self.cols)
+            .unwrap_or(&false)
+    }
 }
