@@ -21,7 +21,7 @@ fn solve_b(waypoints: &str) -> u32 {
     counts.iter().map(|(_, c)| *c as u32 - 1).sum::<u32>() * 6
         + counts
             .into_iter()
-            .sorted_unstable_by_key(|&(b, _)| (b != b'r', Reverse(idx(b))))
+            .sorted_by_key(|&(b, _)| (b != b'r', Reverse(idx(b))))
             .tuple_windows()
             .fold(0, |res, ((a, _), (b, _))| res + (idx(b) + 6 - idx(a)) % 6)
 }
@@ -30,7 +30,7 @@ fn solve_b_alt(waypoints: &str) -> u32 {
     solve_a(
         &waypoints
             .chars()
-            .sorted_unstable_by_key(|&c| (c != 'r', Reverse(idx(c as u8))))
+            .sorted_by_key(|&c| (c != 'r', Reverse(idx(c as u8))))
             .collect::<String>(),
     )
 }
